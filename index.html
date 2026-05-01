@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VehicleTrace // Forensic Vehicle ID</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: #080a09;
+    color: #c8cfc9;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 60px;
+  }
+
+  .vt-topbar {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .vt-logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: #e8efe9;
+    letter-spacing: 0.04em;
+  }
+
+  .vt-logo span { color: #4aaa70; }
+
+  .vt-badge {
+    background: #1a3a2a;
+    border: 1px solid #2a5a3a;
+    color: #4aaa70;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    padding: 3px 9px;
+    border-radius: 3px;
+  }
+
+  .vt-version {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #334433;
+    margin-left: auto;
+  }
+
+  .vt-card {
+    width: 100%;
+    max-width: 780px;
+    background: #0d0f0e;
+    border: 1px solid #1a2a1d;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .vt-card-header {
+    background: #111413;
+    border-bottom: 1px solid #1a2a1d;
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .vt-section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: #4aaa70;
+  }
+
+  .vt-card-body { padding: 22px; }
+
+  .vt-upload-zone {
+    border: 1px dashed #253525;
+    border-radius: 6px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: #0a0d0b;
+    position: relative;
+  }
+
+  .vt-upload-zone:hover, .vt-upload-zone.drag {
+    border-color: #3a6a4a;
+    background: #0f1612;
+  }
+
+  .vt-upload-zone input {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer;
+    width: 100%; height: 100%;
+  }
+
+  .vt-upload-icon {
+    width: 40px; height: 40px;
+    border: 1px solid #253525;
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+    color: #4aaa70;
+    font-size: 22px;
+    font-weight: 300;
+  }
+
+  .vt-upload-label { font-size: 14px; color: #667766; margin-bottom: 5px; }
+  .vt-upload-hint { font-size: 11px; color: #3a4a3a; font-family: 'IBM Plex Mono', monospace; }
+
+  .vt-preview-wrap { margin-top: 14px; display: none; }
+  .vt-preview {
+    width: 100%; max-height: 260px;
+    object-fit: cover;
+    border-radius: 5px;
+    border: 1px solid #1a2a1d;
+    display: block;
+  }
+
+  .vt-preview-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #445544;
+    margin-top: 6px;
+  }
+
+  .vt-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .vt-field label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #4a6a4a;
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .vt-field select,
+  .vt-field input[type="text"] {
+    width: 100%;
+    background: #0a0d0b;
+    border: 1px solid #1a2a1d;
+    color: #c8cfc9;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+
+  .vt-field select:focus,
+  .vt-field input[type="text"]:focus { border-color: #3a6a4a; }
+
+  .vt-field.full { grid-column: 1 / -1; }
+
+  .vt-btn {
+    margin-top: 18px;
+    width: 100%;
+    background: #1a3a2a;
+    border: 1px solid #2a5a3a;
+    color: #4aaa70;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    padding: 13px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .vt-btn:hover:not(:disabled) { background: #223d2e; }
+  .vt-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .vt-results {
+    width: 100%;
+    max-width: 780px;
+    margin-top: 20px;
+    background: #0d0f0e;
+    border: 1px solid #1a2a1d;
+    border-radius: 8px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .vt-results.show { display: block; }
+
+  .vt-results-header {
+    background: #111a13;
+    border-bottom: 1px solid #1a2a1d;
+    padding: 12px 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .vt-case-id {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #334433;
+    margin-left: auto;
+  }
+
+  .vt-spinner {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 32px;
+  }
+
+  .vt-spinner.show { display: flex; }
+
+  .vt-dot {
+    width: 7px; height: 7px;
+    background: #4aaa70;
+    border-radius: 50%;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .vt-dot:nth-child(2) { animation-delay: 0.2s; }
+  .vt-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+    40% { opacity: 1; transform: scale(1); }
+  }
+
+  .vt-spinner-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #4aaa70;
+  }
+
+  .vt-report { padding: 22px; display: none; }
+  .vt-report.show { display: block; }
+
+  .vt-primary-block {
+    padding-bottom: 18px;
+    border-bottom: 1px solid #182018;
+    margin-bottom: 18px;
+  }
+
+  .vt-micro-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #4a6a4a;
+    letter-spacing: 0.12em;
+    margin-bottom: 7px;
+  }
+
+  .vt-id-value {
+    font-size: 26px;
+    font-weight: 500;
+    color: #eaf3eb;
+    line-height: 1.15;
+  }
+
+  .vt-year-range {
+    margin-top: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #4aaa70;
+  }
+
+  .vt-conf-section { margin-bottom: 18px; }
+
+  .vt-conf-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .vt-conf-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #4a6a4a;
+    width: 76px;
+    flex-shrink: 0;
+  }
+
+  .vt-bar {
+    flex: 1;
+    height: 4px;
+    background: #182018;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .vt-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.7s ease;
+  }
+
+  .high { background: #4aaa70; }
+  .med  { background: #aa9a3a; }
+  .low  { background: #aa4a4a; }
+
+  .vt-pct {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    width: 34px;
+    text-align: right;
+  }
+
+  .vt-cues-section { margin-bottom: 18px; }
+
+  .vt-cue-list { list-style: none; }
+
+  .vt-cue-list li {
+    display: flex;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #141c14;
+    font-size: 12px;
+    color: #778877;
+    align-items: flex-start;
+  }
+
+  .vt-cue-list li:last-child { border-bottom: none; }
+
+  .vt-cue-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #4aaa70;
+    background: #182818;
+    padding: 2px 7px;
+    border-radius: 2px;
+    white-space: nowrap;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .vt-alts-section {
+    padding-top: 16px;
+    border-top: 1px solid #182018;
+    margin-bottom: 18px;
+  }
+
+  .vt-alt-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid #141c14;
+  }
+
+  .vt-alt-row:last-child { border-bottom: none; }
+  .vt-alt-name { font-size: 12px; color: #778877; flex: 1; }
+  .vt-alt-pct { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4a6a4a; }
+
+  .vt-reasoning {
+    background: #0a0d0b;
+    border: 1px solid #182018;
+    border-radius: 4px;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #667766;
+    font-style: italic;
+    margin-top: 16px;
+  }
+
+  .vt-error {
+    padding: 20px 22px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #aa4a4a;
+    display: none;
+  }
+
+  .vt-error.show { display: block; }
+
+  .vt-footer {
+    width: 100%;
+    max-width: 780px;
+    margin-top: 16px;
+    padding: 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .vt-disclaimer {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #2a3a2a;
+  }
+
+  .vt-powered {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #2a3a2a;
+  }
+</style>
+</head>
+<body>
+
+<div class="vt-topbar">
+  <div class="vt-logo">Vehicle<span>Trace</span></div>
+  <div class="vt-badge">LAW ENFORCEMENT</div>
+  <div class="vt-version">PROTOTYPE v0.1 // AI-POWERED</div>
+</div>
+
+<div class="vt-card">
+  <div class="vt-card-header">
+    <span class="vt-section-label">IMAGE INTAKE</span>
+  </div>
+  <div class="vt-card-body">
+
+    <div class="vt-upload-zone" id="dropZone">
+      <input type="file" id="imageInput" accept="image/*" />
+      <div class="vt-upload-icon">+</div>
+      <div class="vt-upload-label">Upload vehicle image or video frame</div>
+      <div class="vt-upload-hint">exterior · interior · partial · low-light · low-resolution accepted</div>
+    </div>
+
+    <div class="vt-preview-wrap" id="previewWrap">
+      <img id="previewImg" class="vt-preview" alt="Uploaded vehicle" />
+      <div class="vt-preview-name" id="previewName"></div>
+    </div>
+
+    <div class="vt-grid">
+      <div class="vt-field">
+        <label>IMAGE TYPE</label>
+        <select id="imageType">
+          <option value="exterior">Exterior</option>
+          <option value="interior">Interior</option>
+          <option value="partial">Partial / Obscured</option>
+          <option value="nighttime">Low-light / Nighttime</option>
+          <option value="video_frame">Video Frame</option>
+        </select>
+      </div>
+      <div class="vt-field">
+        <label>APPROXIMATE DECADE</label>
+        <select id="decade">
+          <option value="unknown">Unknown</option>
+          <option value="1980s">1980s</option>
+          <option value="1990s">1990s</option>
+          <option value="2000s">2000s</option>
+          <option value="2010s">2010s</option>
+          <option value="2020s">2020s</option>
+        </select>
+      </div>
+      <div class="vt-field full">
+        <label>INVESTIGATOR NOTES (optional)</label>
+        <input type="text" id="notes" placeholder="e.g. dark color, 4-door, spotted near I-4 exit 55, possible damage to rear..." />
+      </div>
+    </div>
+
+    <button class="vt-btn" id="analyzeBtn" disabled>&#9658; RUN FORENSIC ANALYSIS</button>
+
+  </div>
+</div>
+
+<div class="vt-results" id="resultsCard">
+  <div class="vt-results-header">
+    <span class="vt-section-label">IDENTIFICATION REPORT</span>
+    <span class="vt-case-id" id="caseId"></span>
+  </div>
+  <div class="vt-spinner" id="spinner">
+    <div class="vt-dot"></div>
+    <div class="vt-dot"></div>
+    <div class="vt-dot"></div>
+    <span class="vt-spinner-text">analyzing vehicle signatures...</span>
+  </div>
+  <div class="vt-error" id="errorMsg"></div>
+  <div class="vt-report" id="report"></div>
+</div>
+
+<div class="vt-footer">
+  <span class="vt-disclaimer">FOR INVESTIGATIVE SUPPORT ONLY — outputs require human verification</span>
+  <span class="vt-powered">POWERED BY CLAUDE VISION API</span>
+</div>
+
+<script>
+const dropZone    = document.getElementById('dropZone');
+const imageInput  = document.getElementById('imageInput');
+const previewWrap = document.getElementById('previewWrap');
+const previewImg  = document.getElementById('previewImg');
+const previewName = document.getElementById('previewName');
+const analyzeBtn  = document.getElementById('analyzeBtn');
+const resultsCard = document.getElementById('resultsCard');
+const spinner     = document.getElementById('spinner');
+const errorMsg    = document.getElementById('errorMsg');
+const report      = document.getElementById('report');
+const caseId      = document.getElementById('caseId');
+
+let imageB64 = null;
+let imageMime = 'image/jpeg';
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  imageMime = file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataUrl = ev.target.result;
+    imageB64 = dataUrl.split(',')[1];
+    previewImg.src = dataUrl;
+    previewName.textContent = file.name + ' · ' + (file.size / 1024).toFixed(0) + ' KB';
+    previewWrap.style.display = 'block';
+    analyzeBtn.disabled = false;
+    resetResults();
+  };
+  reader.readAsDataURL(file);
+}
+
+imageInput.addEventListener('change', e => loadFile(e.target.files[0]));
+['dragover','dragenter'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => dropZone.addEventListener(ev, e => { dropZone.classList.remove('drag'); }));
+dropZone.addEventListener('drop', e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+
+function resetResults() {
+  resultsCard.classList.remove('show');
+  spinner.classList.remove('show');
+  report.classList.remove('show');
+  report.innerHTML = '';
+  errorMsg.classList.remove('show');
+  errorMsg.textContent = '';
+}
+
+function confColor(pct) { return pct >= 70 ? 'high' : pct >= 40 ? 'med' : 'low'; }
+function confText(pct)  { return pct >= 70 ? '#4aaa70' : pct >= 40 ? '#aa9a3a' : '#aa4a4a'; }
+
+analyzeBtn.addEventListener('click', async () => {
+  if (!imageB64) return;
+
+  const imgType = document.getElementById('imageType').value;
+  const decade  = document.getElementById('decade').value;
+  const notes   = document.getElementById('notes').value.trim();
+  const ts      = Date.now().toString(36).toUpperCase();
+
+  caseId.textContent = 'CASE-' + ts;
+  resultsCard.classList.add('show');
+  spinner.classList.add('show');
+  report.classList.remove('show');
+  errorMsg.classList.remove('show');
+  analyzeBtn.disabled = true;
+
+  const prompt = `You are a forensic vehicle identification system assisting law enforcement investigators. Analyze this vehicle image carefully and return ONLY a valid JSON object with no markdown fencing, no preamble, and no trailing text.
+
+Investigator context:
+- Image type: ${imgType}
+- Approximate decade: ${decade}
+- Notes: ${notes || 'none provided'}
+
+Return this exact JSON structure:
+{
+  "primary": {
+    "make": "string",
+    "model": "string",
+    "yearRange": "string (e.g. '2003-2006')",
+    "confidence": number (0-100, overall)
+  },
+  "confidenceBreakdown": {
+    "make": number (0-100),
+    "model": number (0-100),
+    "yearRange": number (0-100)
+  },
+  "designCues": [
+    { "tag": "2-3 word tag", "description": "Specific observed feature and why it narrows the identification" }
+  ],
+  "alternatives": [
+    { "label": "Make Model Year-Range", "confidence": number }
+  ],
+  "reasoning": "2-3 sentence investigative summary: what you identified, what specific features drove the conclusion, and what the key limitations or uncertainties are."
+}
+
+Rules:
+- Be honest about uncertainty. Low image quality must be reflected in lower scores.
+- Year ranges should align to real generational design cycles (typically 3-5 years).
+- designCues: 3-5 entries with specific, actionable observations.
+- alternatives: 2-3 plausible candidates with honest confidence scores.
+- If the image is too degraded to make any determination, still return the structure but with low confidence scores and explain in reasoning.`;
+
+  try {
+    const resp = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: imageMime, data: imageB64 } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+
+    const raw   = (data.content || []).map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const r     = JSON.parse(clean);
+    const cb    = r.confidenceBreakdown || {};
+
+    const cuesHTML = (r.designCues || []).map(c =>
+      `<li><span class="vt-cue-tag">${c.tag}</span><span>${c.description}</span></li>`
+    ).join('');
+
+    const altsHTML = (r.alternatives || []).map(a =>
+      `<div class="vt-alt-row"><span class="vt-alt-name">${a.label}</span><span class="vt-alt-pct">${Math.round(a.confidence)}%</span></div>`
+    ).join('');
+
+    report.innerHTML = `
+      <div class="vt-primary-block">
+        <div class="vt-micro-label">PRIMARY IDENTIFICATION</div>
+        <div class="vt-id-value">${r.primary.make} ${r.primary.model}</div>
+        <div class="vt-year-range">YEAR RANGE: ${r.primary.yearRange} &nbsp;&middot;&nbsp; OVERALL CONFIDENCE: ${Math.round(r.primary.confidence)}%</div>
+      </div>
+
+      <div class="vt-conf-section">
+        <div class="vt-micro-label" style="margin-bottom:12px;">CONFIDENCE BREAKDOWN</div>
+        ${['make','model','yearRange'].map(k => `
+          <div class="vt-conf-row">
+            <span class="vt-conf-key">${k === 'yearRange' ? 'YEAR RANGE' : k.toUpperCase()}</span>
+            <div class="vt-bar"><div class="vt-bar-fill ${confColor(cb[k] || 0)}" style="width:${Math.round(cb[k] || 0)}%"></div></div>
+            <span class="vt-pct" style="color:${confText(cb[k] || 0)}">${Math.round(cb[k] || 0)}%</span>
+          </div>`).join('')}
+      </div>
+
+      <div class="vt-cues-section">
+        <div class="vt-micro-label" style="margin-bottom:10px;">IDENTIFYING DESIGN CUES</div>
+        <ul class="vt-cue-list">${cuesHTML}</ul>
+      </div>
+
+      ${altsHTML ? `<div class="vt-alts-section">
+        <div class="vt-micro-label" style="margin-bottom:10px;">ALTERNATIVE CANDIDATES</div>
+        ${altsHTML}
+      </div>` : ''}
+
+      <div class="vt-reasoning">${r.reasoning}</div>
+    `;
+
+    spinner.classList.remove('show');
+    report.classList.add('show');
+
+  } catch(err) {
+    spinner.classList.remove('show');
+    errorMsg.textContent = 'ANALYSIS ERROR — ' + err.message;
+    errorMsg.classList.add('show');
+  }
+
+  analyzeBtn.disabled = false;
+});
+</script>
+</body>
+</html>
